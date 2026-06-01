@@ -1,0 +1,36 @@
+﻿using System;
+using System.ComponentModel;
+using Unity;
+
+namespace System.Net.NetworkInformation
+{
+	// Token: 0x02000721 RID: 1825
+	public class PingCompletedEventArgs : AsyncCompletedEventArgs
+	{
+		// Token: 0x06003A4C RID: 14924 RVA: 0x000CA6FD File Offset: 0x000C88FD
+		internal PingCompletedEventArgs(Exception ex, bool cancelled, object userState, PingReply reply)
+			: base(ex, cancelled, userState)
+		{
+			this.reply = reply;
+		}
+
+		// Token: 0x17000CB9 RID: 3257
+		// (get) Token: 0x06003A4D RID: 14925 RVA: 0x000CA710 File Offset: 0x000C8910
+		public PingReply Reply
+		{
+			get
+			{
+				return this.reply;
+			}
+		}
+
+		// Token: 0x06003A4E RID: 14926 RVA: 0x00013BCA File Offset: 0x00011DCA
+		internal PingCompletedEventArgs()
+		{
+			global::Unity.ThrowStub.ThrowNotSupportedException();
+		}
+
+		// Token: 0x04002245 RID: 8773
+		private PingReply reply;
+	}
+}

@@ -1,0 +1,86 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+    <ProjectGuid>{FEAB7741-8CB6-4FEF-95E2-2EFDDE4A0DAF}</ProjectGuid>
+    <OutputType>Library</OutputType>
+    <AppDesignerFolder>Properties</AppDesignerFolder>
+    <RootNamespace>ProBuilderMeshOps-Unity5</RootNamespace>
+    <AssemblyName>ProBuilderMeshOps-Unity5</AssemblyName>
+    <TargetFrameworkVersion>v3.5</TargetFrameworkVersion>
+    <FileAlignment>512</FileAlignment>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>full</DebugType>
+    <Optimize>false</Optimize>
+    <OutputPath>bin\Debug\</OutputPath>
+    <DefineConstants>DEBUG;TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <DebugType>pdbonly</DebugType>
+    <Optimize>true</Optimize>
+    <OutputPath>bin\Release\</OutputPath>
+    <DefineConstants>TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System.Core" />
+  </ItemGroup>
+  <ItemGroup>
+    <AppDesigner Include="Properties\" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="Parabox\CSG\CSG.cs" />
+    <Compile Include="Parabox\CSG\CSG_Model.cs" />
+    <Compile Include="Parabox\CSG\CSG_Node.cs" />
+    <Compile Include="Parabox\CSG\CSG_Plane.cs" />
+    <Compile Include="Parabox\CSG\CSG_Polygon.cs" />
+    <Compile Include="Parabox\CSG\CSG_Vertex.cs" />
+    <Compile Include="ProBuilder2\MeshOperations\ConnectFaceRebuildData.cs" />
+    <Compile Include="ProBuilder2\MeshOperations\pbMeshOps.cs" />
+    <Compile Include="ProBuilder2\MeshOperations\pbMeshUtils.cs" />
+    <Compile Include="ProBuilder2\MeshOperations\pbTriangleOps.cs" />
+    <Compile Include="ProBuilder2\MeshOperations\pbUVOps.cs" />
+    <Compile Include="ProBuilder2\MeshOperations\pbVertexOps.cs" />
+    <Compile Include="ProBuilder2\MeshOperations\pb_AppendDelete.cs" />
+    <Compile Include="ProBuilder2\MeshOperations\pb_AppendPolygon.cs" />
+    <Compile Include="ProBuilder2\MeshOperations\pb_Bevel.cs" />
+    <Compile Include="ProBuilder2\MeshOperations\pb_ConformNormals.cs" />
+    <Compile Include="ProBuilder2\MeshOperations\pb_ConnectEdges.cs" />
+    <Compile Include="ProBuilder2\MeshOperations\pb_ConnectVertices.cs" />
+    <Compile Include="ProBuilder2\MeshOperations\pb_DeleteVertices.cs" />
+    <Compile Include="ProBuilder2\MeshOperations\pb_Extrude.cs" />
+    <Compile Include="ProBuilder2\MeshOperations\pb_Facetize.cs" />
+    <Compile Include="ProBuilder2\MeshOperations\pb_GrowShrink.cs" />
+    <Compile Include="ProBuilder2\MeshOperations\pb_Subdivide.cs" />
+    <Compile Include="ProBuilder2\MeshOperations\pb_Triangulation.cs" />
+    <Compile Include="ProBuilder2\MeshOperations\pb_WeldVertices.cs" />
+    <Compile Include="Properties\AssemblyInfo.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\KdTreeLib\KdTreeLib.csproj">
+      <Project>{FEAB7741-8CB6-4FEF-95E2-2EFDDE4A0DA8}</Project>
+      <Name>KdTreeLib</Name>
+    </ProjectReference>
+    <ProjectReference Include="..\Poly2Tri\Poly2Tri.csproj">
+      <Project>{FEAB7741-8CB6-4FEF-95E2-2EFDDE4A0DAD}</Project>
+      <Name>Poly2Tri</Name>
+    </ProjectReference>
+    <ProjectReference Include="..\ProBuilderCore-Unity5\ProBuilderCore-Unity5.csproj">
+      <Project>{FEAB7741-8CB6-4FEF-95E2-2EFDDE4A0DAE}</Project>
+      <Name>ProBuilderCore-Unity5</Name>
+    </ProjectReference>
+    <ProjectReference Include="..\UnityEngine\UnityEngine.csproj">
+      <Project>{FEAB7741-8CB6-4FEF-95E2-2EFDDE4A0DD2}</Project>
+      <Name>UnityEngine</Name>
+    </ProjectReference>
+  </ItemGroup>
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+</Project>

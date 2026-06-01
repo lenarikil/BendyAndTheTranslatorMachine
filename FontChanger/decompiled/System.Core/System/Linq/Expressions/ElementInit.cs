@@ -1,0 +1,65 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Reflection;
+using Unity;
+
+namespace System.Linq.Expressions
+{
+	// Token: 0x02000256 RID: 598
+	public sealed class ElementInit : IArgumentProvider
+	{
+		// Token: 0x0600108A RID: 4234 RVA: 0x00038329 File Offset: 0x00036529
+		internal ElementInit(MethodInfo addMethod, ReadOnlyCollection<Expression> arguments)
+		{
+			this.AddMethod = addMethod;
+			this.Arguments = arguments;
+		}
+
+		// Token: 0x170002C2 RID: 706
+		// (get) Token: 0x0600108B RID: 4235 RVA: 0x0003833F File Offset: 0x0003653F
+		public MethodInfo AddMethod { get; }
+
+		// Token: 0x170002C3 RID: 707
+		// (get) Token: 0x0600108C RID: 4236 RVA: 0x00038347 File Offset: 0x00036547
+		public ReadOnlyCollection<Expression> Arguments { get; }
+
+		// Token: 0x0600108D RID: 4237 RVA: 0x0003834F File Offset: 0x0003654F
+		public Expression GetArgument(int index)
+		{
+			return this.Arguments[index];
+		}
+
+		// Token: 0x170002C4 RID: 708
+		// (get) Token: 0x0600108E RID: 4238 RVA: 0x0003835D File Offset: 0x0003655D
+		public int ArgumentCount
+		{
+			get
+			{
+				return this.Arguments.Count;
+			}
+		}
+
+		// Token: 0x0600108F RID: 4239 RVA: 0x0003836A File Offset: 0x0003656A
+		public override string ToString()
+		{
+			return ExpressionStringBuilder.ElementInitBindingToString(this);
+		}
+
+		// Token: 0x06001090 RID: 4240 RVA: 0x00038372 File Offset: 0x00036572
+		public ElementInit Update(IEnumerable<Expression> arguments)
+		{
+			if (arguments == this.Arguments)
+			{
+				return this;
+			}
+			return Expression.ElementInit(this.AddMethod, arguments);
+		}
+
+		// Token: 0x06001091 RID: 4241 RVA: 0x0000235B File Offset: 0x0000055B
+		internal ElementInit()
+		{
+			global::Unity.ThrowStub.ThrowNotSupportedException();
+		}
+	}
+}

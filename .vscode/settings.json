@@ -1,0 +1,12 @@
+{
+    "dotnet.defaultSolution": "FontChanger/FontChanger.slnx",
+    "files.exclude": {
+        "**/FontChanger/decompiled": true
+    },
+    "search.exclude": {
+        "**/FontChanger/decompiled": true
+    },
+    "files.watcherExclude": {
+        "**/FontChanger/decompiled/**": true
+    }
+}

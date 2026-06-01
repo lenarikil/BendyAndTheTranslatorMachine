@@ -1,0 +1,14 @@
+﻿using System;
+
+namespace System.Data.SqlTypes
+{
+	// Token: 0x0200032D RID: 813
+	public sealed class TypeNCharSchemaImporterExtension : SqlTypesSchemaImporterExtensionHelper
+	{
+		// Token: 0x06002631 RID: 9777 RVA: 0x000AA3BB File Offset: 0x000A85BB
+		public TypeNCharSchemaImporterExtension()
+			: base("nchar", "System.Data.SqlTypes.SqlString", false)
+		{
+		}
+	}
+}

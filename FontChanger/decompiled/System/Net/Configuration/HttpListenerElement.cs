@@ -1,0 +1,38 @@
+﻿using System;
+using System.Configuration;
+using Unity;
+
+namespace System.Net.Configuration
+{
+	// Token: 0x02000875 RID: 2165
+	public sealed class HttpListenerElement : ConfigurationElement
+	{
+		// Token: 0x060044A8 RID: 17576 RVA: 0x00013BCA File Offset: 0x00011DCA
+		public HttpListenerElement()
+		{
+			global::Unity.ThrowStub.ThrowNotSupportedException();
+		}
+
+		// Token: 0x17000F7D RID: 3965
+		// (get) Token: 0x060044A9 RID: 17577 RVA: 0x00032884 File Offset: 0x00030A84
+		public HttpListenerTimeoutsElement Timeouts
+		{
+			get
+			{
+				global::Unity.ThrowStub.ThrowNotSupportedException();
+				return null;
+			}
+		}
+
+		// Token: 0x17000F7E RID: 3966
+		// (get) Token: 0x060044AA RID: 17578 RVA: 0x000ED120 File Offset: 0x000EB320
+		public bool UnescapeRequestUrl
+		{
+			get
+			{
+				global::Unity.ThrowStub.ThrowNotSupportedException();
+				return default(bool);
+			}
+		}
+	}
+}

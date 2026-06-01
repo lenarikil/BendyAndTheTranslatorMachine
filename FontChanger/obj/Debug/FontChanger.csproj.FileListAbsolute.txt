@@ -1,0 +1,6 @@
+C:\Users\lenar\VSCodeProjects\BendyAndTheTranslatorMachine\FontChanger\obj\Debug\FontChanger.csproj.AssemblyReference.cache
+C:\Users\lenar\VSCodeProjects\BendyAndTheTranslatorMachine\FontChanger\obj\Debug\FontChanger.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\lenar\VSCodeProjects\BendyAndTheTranslatorMachine\FontChanger\obj\Debug\FontChanger.csproj.CoreCompileInputs.cache
+C:\Users\lenar\VSCodeProjects\BendyAndTheTranslatorMachine\FontChanger\bin\Release\FontChanger.deps.json
+C:\Users\lenar\VSCodeProjects\BendyAndTheTranslatorMachine\FontChanger\bin\Release\FontChanger.dll
+C:\Users\lenar\VSCodeProjects\BendyAndTheTranslatorMachine\FontChanger\obj\Debug\FontChanger.dll

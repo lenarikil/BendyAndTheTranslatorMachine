@@ -1,0 +1,26 @@
+﻿using System;
+
+// Token: 0x02000188 RID: 392
+public enum FootstepTypes
+{
+	// Token: 0x040010C0 RID: 4288
+	NONE,
+	// Token: 0x040010C1 RID: 4289
+	WOOD,
+	// Token: 0x040010C2 RID: 4290
+	INK,
+	// Token: 0x040010C3 RID: 4291
+	WOOD_STAIRS,
+	// Token: 0x040010C4 RID: 4292
+	INK_STAIRS,
+	// Token: 0x040010C5 RID: 4293
+	INK_DEEP,
+	// Token: 0x040010C6 RID: 4294
+	VENT,
+	// Token: 0x040010C7 RID: 4295
+	DIRT,
+	// Token: 0x040010C8 RID: 4296
+	METAL,
+	// Token: 0x040010C9 RID: 4297
+	TILE
+}

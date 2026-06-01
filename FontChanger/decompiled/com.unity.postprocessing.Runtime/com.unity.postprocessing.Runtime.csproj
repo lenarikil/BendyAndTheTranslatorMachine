@@ -1,0 +1,210 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+    <ProjectGuid>{FEAB7741-8CB6-4FEF-95E2-2EFDDE4A0DA4}</ProjectGuid>
+    <OutputType>Library</OutputType>
+    <AppDesignerFolder>Properties</AppDesignerFolder>
+    <RootNamespace>UnityEngine</RootNamespace>
+    <AssemblyName>com.unity.postprocessing.Runtime</AssemblyName>
+    <TargetFrameworkVersion>v4.0</TargetFrameworkVersion>
+    <FileAlignment>512</FileAlignment>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>full</DebugType>
+    <Optimize>false</Optimize>
+    <OutputPath>bin\Debug\</OutputPath>
+    <DefineConstants>DEBUG;TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <DebugType>pdbonly</DebugType>
+    <Optimize>true</Optimize>
+    <OutputPath>bin\Release\</OutputPath>
+    <DefineConstants>TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <ItemGroup />
+  <ItemGroup>
+    <AppDesigner Include="Properties\" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="PostProcessing\AmbientOcclusionComponent.cs" />
+    <Compile Include="PostProcessing\AmbientOcclusionModel.cs" />
+    <Compile Include="PostProcessing\AntialiasingModel.cs" />
+    <Compile Include="PostProcessing\BloomComponent.cs" />
+    <Compile Include="PostProcessing\BloomModel.cs" />
+    <Compile Include="PostProcessing\BuiltinDebugViewsComponent.cs" />
+    <Compile Include="PostProcessing\BuiltinDebugViewsModel.cs" />
+    <Compile Include="PostProcessing\ChromaticAberrationComponent.cs" />
+    <Compile Include="PostProcessing\ChromaticAberrationModel.cs" />
+    <Compile Include="PostProcessing\ColorGradingComponent.cs" />
+    <Compile Include="PostProcessing\ColorGradingCurve.cs" />
+    <Compile Include="PostProcessing\ColorGradingModel.cs" />
+    <Compile Include="PostProcessing\DepthOfFieldComponent.cs" />
+    <Compile Include="PostProcessing\DepthOfFieldModel.cs" />
+    <Compile Include="PostProcessing\DitheringComponent.cs" />
+    <Compile Include="PostProcessing\DitheringModel.cs" />
+    <Compile Include="PostProcessing\EyeAdaptationComponent.cs" />
+    <Compile Include="PostProcessing\EyeAdaptationModel.cs" />
+    <Compile Include="PostProcessing\FogComponent.cs" />
+    <Compile Include="PostProcessing\FogModel.cs" />
+    <Compile Include="PostProcessing\FxaaComponent.cs" />
+    <Compile Include="PostProcessing\GetSetAttribute.cs" />
+    <Compile Include="PostProcessing\GrainComponent.cs" />
+    <Compile Include="PostProcessing\GrainModel.cs" />
+    <Compile Include="PostProcessing\GraphicsUtils.cs" />
+    <Compile Include="PostProcessing\MaterialFactory.cs" />
+    <Compile Include="PostProcessing\MinAttribute.cs" />
+    <Compile Include="PostProcessing\MotionBlurComponent.cs" />
+    <Compile Include="PostProcessing\MotionBlurModel.cs" />
+    <Compile Include="PostProcessing\PostProcessingBehaviour.cs" />
+    <Compile Include="PostProcessing\PostProcessingComponent.cs" />
+    <Compile Include="PostProcessing\PostProcessingComponentBase.cs" />
+    <Compile Include="PostProcessing\PostProcessingComponentCommandBuffer.cs" />
+    <Compile Include="PostProcessing\PostProcessingComponentRenderTexture.cs" />
+    <Compile Include="PostProcessing\PostProcessingContext.cs" />
+    <Compile Include="PostProcessing\PostProcessingModel.cs" />
+    <Compile Include="PostProcessing\PostProcessingProfile.cs" />
+    <Compile Include="PostProcessing\RenderTextureFactory.cs" />
+    <Compile Include="PostProcessing\ScreenSpaceReflectionComponent.cs" />
+    <Compile Include="PostProcessing\ScreenSpaceReflectionModel.cs" />
+    <Compile Include="PostProcessing\TaaComponent.cs" />
+    <Compile Include="PostProcessing\TrackballAttribute.cs" />
+    <Compile Include="PostProcessing\TrackballGroupAttribute.cs" />
+    <Compile Include="PostProcessing\UserLutComponent.cs" />
+    <Compile Include="PostProcessing\UserLutModel.cs" />
+    <Compile Include="PostProcessing\VignetteComponent.cs" />
+    <Compile Include="PostProcessing\VignetteModel.cs" />
+    <Compile Include="Properties\AssemblyInfo.cs" />
+    <Compile Include="Rendering\PostProcessing\AmbientOcclusion.cs" />
+    <Compile Include="Rendering\PostProcessing\AmbientOcclusionMode.cs" />
+    <Compile Include="Rendering\PostProcessing\AmbientOcclusionModeParameter.cs" />
+    <Compile Include="Rendering\PostProcessing\AmbientOcclusionQuality.cs" />
+    <Compile Include="Rendering\PostProcessing\AmbientOcclusionQualityParameter.cs" />
+    <Compile Include="Rendering\PostProcessing\AmbientOcclusionRenderer.cs" />
+    <Compile Include="Rendering\PostProcessing\AutoExposure.cs" />
+    <Compile Include="Rendering\PostProcessing\AutoExposureRenderer.cs" />
+    <Compile Include="Rendering\PostProcessing\Bloom.cs" />
+    <Compile Include="Rendering\PostProcessing\BloomRenderer.cs" />
+    <Compile Include="Rendering\PostProcessing\BoolParameter.cs" />
+    <Compile Include="Rendering\PostProcessing\ChromaticAberration.cs" />
+    <Compile Include="Rendering\PostProcessing\ChromaticAberrationRenderer.cs" />
+    <Compile Include="Rendering\PostProcessing\ColorBlindnessType.cs" />
+    <Compile Include="Rendering\PostProcessing\ColorGrading.cs" />
+    <Compile Include="Rendering\PostProcessing\ColorGradingRenderer.cs" />
+    <Compile Include="Rendering\PostProcessing\ColorParameter.cs" />
+    <Compile Include="Rendering\PostProcessing\ColorUtilities.cs" />
+    <Compile Include="Rendering\PostProcessing\DebugOverlay.cs" />
+    <Compile Include="Rendering\PostProcessing\DepthOfField.cs" />
+    <Compile Include="Rendering\PostProcessing\DepthOfFieldRenderer.cs" />
+    <Compile Include="Rendering\PostProcessing\DisplayNameAttribute.cs" />
+    <Compile Include="Rendering\PostProcessing\Dithering.cs" />
+    <Compile Include="Rendering\PostProcessing\EyeAdaptation.cs" />
+    <Compile Include="Rendering\PostProcessing\EyeAdaptationParameter.cs" />
+    <Compile Include="Rendering\PostProcessing\FastApproximateAntialiasing.cs" />
+    <Compile Include="Rendering\PostProcessing\FloatParameter.cs" />
+    <Compile Include="Rendering\PostProcessing\Fog.cs" />
+    <Compile Include="Rendering\PostProcessing\GradingMode.cs" />
+    <Compile Include="Rendering\PostProcessing\GradingModeParameter.cs" />
+    <Compile Include="Rendering\PostProcessing\Grain.cs" />
+    <Compile Include="Rendering\PostProcessing\GrainRenderer.cs" />
+    <Compile Include="Rendering\PostProcessing\HableCurve.cs" />
+    <Compile Include="Rendering\PostProcessing\HaltonSeq.cs" />
+    <Compile Include="Rendering\PostProcessing\HistogramMonitor.cs" />
+    <Compile Include="Rendering\PostProcessing\IAmbientOcclusionMethod.cs" />
+    <Compile Include="Rendering\PostProcessing\IntParameter.cs" />
+    <Compile Include="Rendering\PostProcessing\KernelSize.cs" />
+    <Compile Include="Rendering\PostProcessing\KernelSizeParameter.cs" />
+    <Compile Include="Rendering\PostProcessing\LensDistortion.cs" />
+    <Compile Include="Rendering\PostProcessing\LensDistortionRenderer.cs" />
+    <Compile Include="Rendering\PostProcessing\LightMeterMonitor.cs" />
+    <Compile Include="Rendering\PostProcessing\LogHistogram.cs" />
+    <Compile Include="Rendering\PostProcessing\MaxAttribute.cs" />
+    <Compile Include="Rendering\PostProcessing\MeshUtilities.cs" />
+    <Compile Include="Rendering\PostProcessing\MinMaxAttribute.cs" />
+    <Compile Include="Rendering\PostProcessing\Monitor.cs" />
+    <Compile Include="Rendering\PostProcessing\MonitorType.cs" />
+    <Compile Include="Rendering\PostProcessing\MotionBlur.cs" />
+    <Compile Include="Rendering\PostProcessing\MotionBlurRenderer.cs" />
+    <Compile Include="Rendering\PostProcessing\MultiScaleVO.cs" />
+    <Compile Include="Rendering\PostProcessing\ParameterOverride.2.cs" />
+    <Compile Include="Rendering\PostProcessing\ParameterOverride.cs" />
+    <Compile Include="Rendering\PostProcessing\PostProcessAttribute.cs" />
+    <Compile Include="Rendering\PostProcessing\PostProcessBundle.cs" />
+    <Compile Include="Rendering\PostProcessing\PostProcessDebug.cs" />
+    <Compile Include="Rendering\PostProcessing\PostProcessDebugLayer.cs" />
+    <Compile Include="Rendering\PostProcessing\PostProcessEffectRenderer.2.cs" />
+    <Compile Include="Rendering\PostProcessing\PostProcessEffectRenderer.cs" />
+    <Compile Include="Rendering\PostProcessing\PostProcessEffectSettings.cs" />
+    <Compile Include="Rendering\PostProcessing\PostProcessEvent.cs" />
+    <Compile Include="Rendering\PostProcessing\PostProcessEventComparer.cs" />
+    <Compile Include="Rendering\PostProcessing\PostProcessLayer.cs" />
+    <Compile Include="Rendering\PostProcessing\PostProcessManager.cs" />
+    <Compile Include="Rendering\PostProcessing\PostProcessProfile.cs" />
+    <Compile Include="Rendering\PostProcessing\PostProcessRenderContext.cs" />
+    <Compile Include="Rendering\PostProcessing\PostProcessResources.cs" />
+    <Compile Include="Rendering\PostProcessing\PostProcessVolume.cs" />
+    <Compile Include="Rendering\PostProcessing\PropertySheet.cs" />
+    <Compile Include="Rendering\PostProcessing\PropertySheetFactory.cs" />
+    <Compile Include="Rendering\PostProcessing\RuntimeUtilities.cs" />
+    <Compile Include="Rendering\PostProcessing\ScalableAO.cs" />
+    <Compile Include="Rendering\PostProcessing\ScreenSpaceReflectionPreset.cs" />
+    <Compile Include="Rendering\PostProcessing\ScreenSpaceReflectionPresetParameter.cs" />
+    <Compile Include="Rendering\PostProcessing\ScreenSpaceReflectionResolution.cs" />
+    <Compile Include="Rendering\PostProcessing\ScreenSpaceReflectionResolutionParameter.cs" />
+    <Compile Include="Rendering\PostProcessing\ScreenSpaceReflections.cs" />
+    <Compile Include="Rendering\PostProcessing\ScreenSpaceReflectionsRenderer.cs" />
+    <Compile Include="Rendering\PostProcessing\ShaderIDs.cs" />
+    <Compile Include="Rendering\PostProcessing\Spline.cs" />
+    <Compile Include="Rendering\PostProcessing\SplineParameter.cs" />
+    <Compile Include="Rendering\PostProcessing\SubpixelMorphologicalAntialiasing.cs" />
+    <Compile Include="Rendering\PostProcessing\TargetPool.cs" />
+    <Compile Include="Rendering\PostProcessing\TemporalAntialiasing.cs" />
+    <Compile Include="Rendering\PostProcessing\TextureFormatUtilities.cs" />
+    <Compile Include="Rendering\PostProcessing\TextureLerper.cs" />
+    <Compile Include="Rendering\PostProcessing\TextureParameter.cs" />
+    <Compile Include="Rendering\PostProcessing\TextureParameterDefault.cs" />
+    <Compile Include="Rendering\PostProcessing\Tonemapper.cs" />
+    <Compile Include="Rendering\PostProcessing\TonemapperParameter.cs" />
+    <Compile Include="Rendering\PostProcessing\Vector2Parameter.cs" />
+    <Compile Include="Rendering\PostProcessing\Vector3Parameter.cs" />
+    <Compile Include="Rendering\PostProcessing\Vector4Parameter.cs" />
+    <Compile Include="Rendering\PostProcessing\VectorscopeMonitor.cs" />
+    <Compile Include="Rendering\PostProcessing\Vignette.cs" />
+    <Compile Include="Rendering\PostProcessing\VignetteMode.cs" />
+    <Compile Include="Rendering\PostProcessing\VignetteModeParameter.cs" />
+    <Compile Include="Rendering\PostProcessing\VignetteRenderer.cs" />
+    <Compile Include="Rendering\PostProcessing\WaveformMonitor.cs" />
+    <Compile Include="UnitySourceGeneratedAssemblyMonoScriptTypes_v1.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\netstandard\netstandard.csproj">
+      <Project>{FEAB7741-8CB6-4FEF-95E2-2EFDDE4A0DAB}</Project>
+      <Name>netstandard</Name>
+    </ProjectReference>
+    <ProjectReference Include="..\UnityEngine.CoreModule\UnityEngine.CoreModule.csproj">
+      <Project>{FEAB7741-8CB6-4FEF-95E2-2EFDDE4A0DCF}</Project>
+      <Name>UnityEngine.CoreModule</Name>
+    </ProjectReference>
+    <ProjectReference Include="..\UnityEngine.IMGUIModule\UnityEngine.IMGUIModule.csproj">
+      <Project>{FEAB7741-8CB6-4FEF-95E2-2EFDDE4A0DD9}</Project>
+      <Name>UnityEngine.IMGUIModule</Name>
+    </ProjectReference>
+    <ProjectReference Include="..\UnityEngine.PhysicsModule\UnityEngine.PhysicsModule.csproj">
+      <Project>{FEAB7741-8CB6-4FEF-95E2-2EFDDE4A0DE2}</Project>
+      <Name>UnityEngine.PhysicsModule</Name>
+    </ProjectReference>
+    <ProjectReference Include="..\UnityEngine.VRModule\UnityEngine.VRModule.csproj">
+      <Project>{FEAB7741-8CB6-4FEF-95E2-2EFDDE4A0E07}</Project>
+      <Name>UnityEngine.VRModule</Name>
+    </ProjectReference>
+  </ItemGroup>
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+</Project>
