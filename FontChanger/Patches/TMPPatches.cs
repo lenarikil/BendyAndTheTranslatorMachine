@@ -1,4 +1,3 @@
-using System.Reflection;
 using HarmonyLib;
 using TMPro;
 using FontChanger.Core;
@@ -36,4 +35,6 @@ namespace FontChanger.Patches
             FontManager.Instance.ApplyFontToTMPText(__instance);
         }
     }
+
+
 }

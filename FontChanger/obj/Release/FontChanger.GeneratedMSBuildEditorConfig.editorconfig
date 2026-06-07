@@ -1,6 +1,6 @@
 is_global = true
 build_property.RootNamespace = FontChanger
-build_property.ProjectDir = c:\Users\lenar\VSCodeProjects\BendyAndTheTranslatorMachine\FontChanger\
+build_property.ProjectDir = C:\Users\lenar\VSCodeProjects\BendyAndTheTranslatorMachine\FontChanger\
 build_property.EnableComHosting = 
 build_property.EnableGeneratedComInterfaceComImportInterop = 
 build_property.CsWinRTUseWindowsUIXamlProjections = false

@@ -1,17 +1,17 @@
 {
   "format": 1,
   "restore": {
-    "c:\\Users\\lenar\\VSCodeProjects\\BendyAndTheTranslatorMachine\\FontChanger\\FontChanger.csproj": {}
+    "C:\\Users\\lenar\\VSCodeProjects\\BendyAndTheTranslatorMachine\\FontChanger\\FontChanger.csproj": {}
   },
   "projects": {
-    "c:\\Users\\lenar\\VSCodeProjects\\BendyAndTheTranslatorMachine\\FontChanger\\FontChanger.csproj": {
+    "C:\\Users\\lenar\\VSCodeProjects\\BendyAndTheTranslatorMachine\\FontChanger\\FontChanger.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "c:\\Users\\lenar\\VSCodeProjects\\BendyAndTheTranslatorMachine\\FontChanger\\FontChanger.csproj",
+        "projectUniqueName": "C:\\Users\\lenar\\VSCodeProjects\\BendyAndTheTranslatorMachine\\FontChanger\\FontChanger.csproj",
         "projectName": "FontChanger",
-        "projectPath": "c:\\Users\\lenar\\VSCodeProjects\\BendyAndTheTranslatorMachine\\FontChanger\\FontChanger.csproj",
+        "projectPath": "C:\\Users\\lenar\\VSCodeProjects\\BendyAndTheTranslatorMachine\\FontChanger\\FontChanger.csproj",
         "packagesPath": "C:\\Users\\lenar\\.nuget\\packages\\",
-        "outputPath": "c:\\Users\\lenar\\VSCodeProjects\\BendyAndTheTranslatorMachine\\FontChanger\\obj\\",
+        "outputPath": "C:\\Users\\lenar\\VSCodeProjects\\BendyAndTheTranslatorMachine\\FontChanger\\obj\\",
         "projectStyle": "PackageReference",
         "configFilePaths": [
           "C:\\Users\\lenar\\AppData\\Roaming\\NuGet\\NuGet.Config"

@@ -4,3 +4,5 @@ C:\Users\lenar\VSCodeProjects\BendyAndTheTranslatorMachine\FontChanger\obj\Debug
 C:\Users\lenar\VSCodeProjects\BendyAndTheTranslatorMachine\FontChanger\bin\Release\FontChanger.deps.json
 C:\Users\lenar\VSCodeProjects\BendyAndTheTranslatorMachine\FontChanger\bin\Release\FontChanger.dll
 C:\Users\lenar\VSCodeProjects\BendyAndTheTranslatorMachine\FontChanger\obj\Debug\FontChanger.dll
+C:\Users\lenar\VSCodeProjects\BendyAndTheTranslatorMachine\FontChanger\obj\Debug\FontChanger.decompiled.System.ComponentModel.Composition.Microsoft.Internal.Strings.resources
+C:\Users\lenar\VSCodeProjects\BendyAndTheTranslatorMachine\FontChanger\obj\Debug\FontChanger.csproj.GenerateResource.cache

@@ -41,7 +41,41 @@ namespace FontChanger.Core
                 }
 
                 LogInfo("Loading font via Unity TextCore FontEngine...");
+
                 _defaultReplacement = CreateTMPFontAsset(fontPath, FontChangerConfig.Instance);
+
+                if (_defaultReplacement == null || _defaultReplacement.fontInfo.CharacterCount <= 1)
+                {
+                    LogWarning($"Primary font failed ({_defaultReplacement?.fontInfo.CharacterCount ?? 0} glyphs). Trying Arial as diagnostic...");
+
+                    string arialPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Fonts", "arial.ttf");
+                    if (File.Exists(arialPath))
+                    {
+                        var arialAsset = CreateTMPFontAsset(arialPath, FontChangerConfig.Instance);
+                        if (arialAsset != null && arialAsset.fontInfo.CharacterCount > 1)
+                        {
+                            LogInfo($"Arial diagnostic PASSED: {arialAsset.fontInfo.CharacterCount} glyphs. Pipeline works. Problem is the font file itself.");
+                            LogInfo("To fix: re-download or re-convert the font. Try 'fonttools cu2qu dkdownwardfallrusbylyajka.otf -o dkdownwardfallrusbylyajka_fixed.ttf'");
+
+                            _defaultReplacement = arialAsset;
+                        }
+                        else
+                        {
+                            int arialCount = arialAsset?.fontInfo.CharacterCount ?? 0;
+                            LogError($"Arial diagnostic FAILED too: {arialCount} glyphs. FontEngine cannot render ANY font via TryAddGlyphToTexture.");
+
+                            if (_defaultReplacement == null)
+                            {
+                                _defaultReplacement = arialAsset;
+                            }
+                        }
+                    }
+                    else
+                    {
+                        LogWarning($"Arial not found at {arialPath}");
+                    }
+                }
+
                 if (_defaultReplacement == null)
                     return false;
 
@@ -123,29 +157,52 @@ namespace FontChanger.Core
                 int fontSize = Math.Max(8, config.fontSize);
                 int atlasSize = Math.Max(256, config.atlasResolution);
 
-                // Шаг 1: Загружаем шрифт через встроенный Unity TextCore FontEngine
+                DetectFontFormat(fontPath);
+
+                LogInfo("Calling FontEngine.InitializeFontEngine()...");
+                FontEngineError initError = FontEngine.InitializeFontEngine();
+                LogInfo($"InitializeFontEngine = {initError}");
+
+                LogInfo("Calling FontEngine.UnloadFontFace()...");
+                FontEngine.UnloadFontFace();
+                LogInfo("UnloadFontFace OK");
+
                 FontEngineError error = FontEngine.LoadFontFace(fontPath, fontSize);
                 if (error != FontEngineError.Success)
                 {
-                    LogError($"FontEngine.LoadFontFace failed: {error}");
+                    LogWarning($"FontEngine.LoadFontFace(path,{fontSize}) failed: {error}, trying byte[]...");
+                    try
+                    {
+                        byte[] fontData = File.ReadAllBytes(fontPath);
+                        error = FontEngine.LoadFontFace(fontData, fontData.Length, fontSize);
+                        LogInfo($"FontEngine.LoadFontFace(byte[],{fontSize}) = {error}");
+                    }
+                    catch (Exception ex)
+                    {
+                        LogError($"FontEngine.LoadFontFace(byte[]) exception: {ex.Message}");
+                        return null;
+                    }
+                }
+
+                if (error != FontEngineError.Success)
+                {
+                    LogError($"FontEngine.LoadFontFace failed for both path and byte[]: {error}");
                     return null;
                 }
 
-                // Шаг 2: Получаем метрики шрифта
-                UnityEngine.TextCore.FaceInfo fontFaceInfo = FontEngine.GetFaceInfo();
+                LogInfo($"FontEngine face loaded. GetFaceInfo...");
+                UnityEngine.TextCore.FaceInfo faceInfo = FontEngine.GetFaceInfo();
+                LogInfo($"FaceInfo: name='{faceInfo.familyName}', style='{faceInfo.styleName}', pointSize={faceInfo.pointSize}, ascender={faceInfo.ascentLine}, descender={faceInfo.descentLine}, lineHeight={faceInfo.lineHeight}");
 
-                // Шаг 3: Определяем набор символов
                 string characters = config.characterSet;
                 if (string.IsNullOrEmpty(characters))
                 {
                     characters = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzАБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдеёжзийклмнопрстуфхцчшщъыьэюя0123456789 .,!?;:'-\"()@#$%&*+/<>[]{}\\|/_";
                 }
 
-                // Шаг 4: Загружаем глифы через FontEngine (public API)
-                // Сначала получаем глифы без LOAD_RENDER (только метрики)
                 var glyphList = new List<Glyph>();
-                var glyphIndexes = new List<uint>();
                 var uniqueChars = new HashSet<uint>();
+                var unicodeToGlyphIndex = new Dictionary<uint, uint>();
 
                 foreach (char c in characters)
                 {
@@ -155,11 +212,10 @@ namespace FontChanger.Core
                     uniqueChars.Add(unicode);
 
                     Glyph glyph;
-                    // LOAD_DEFAULT — только метрики, без рендеринга
                     if (FontEngine.TryGetGlyphWithUnicodeValue(unicode, GlyphLoadFlags.LOAD_DEFAULT, out glyph))
                     {
                         glyphList.Add(glyph);
-                        glyphIndexes.Add(glyph.index);
+                        unicodeToGlyphIndex[unicode] = glyph.index;
                     }
                 }
 
@@ -171,104 +227,157 @@ namespace FontChanger.Core
 
                 LogInfo($"Found {glyphList.Count} unique glyphs in font");
 
-                // Шаг 5: Создаём TMP_FontAsset через ScriptableObject.CreateInstance
+                // DIAGNOSTIC: Check a few specific glyphs
+                uint[] testChars = { (uint)'A', (uint)'B', (uint)'а', (uint)'б', (uint)' ', (uint)'1' };
+                foreach (uint uc in testChars)
+                {
+                    bool hasGlyph = unicodeToGlyphIndex.ContainsKey(uc);
+                    LogInfo($"DIAG: Glyph for U+{uc:X4} ('{(char)uc}') — found={hasGlyph}" + (hasGlyph ? $", index={unicodeToGlyphIndex[uc]}" : ""));
+                }
+
                 TMP_FontAsset fontAsset = ScriptableObject.CreateInstance<TMP_FontAsset>();
                 fontAsset.name = "FontChanger_Runtime_SDF";
                 fontAsset.hideFlags = HideFlags.HideAndDontSave;
                 fontAsset.fontAssetType = TMP_FontAsset.FontAssetTypes.SDF;
 
-                // Шаг 6: Конвертируем FaceInfo из FontEngine в TMPro.FaceInfo
                 TMPro.FaceInfo tmpFaceInfo = new TMPro.FaceInfo();
                 tmpFaceInfo.Name = Path.GetFileNameWithoutExtension(fontPath);
-                tmpFaceInfo.PointSize = fontFaceInfo.pointSize;
-                tmpFaceInfo.Scale = fontFaceInfo.scale;
+                tmpFaceInfo.PointSize = faceInfo.pointSize;
+                tmpFaceInfo.Scale = faceInfo.scale;
                 tmpFaceInfo.CharacterCount = glyphList.Count;
-                tmpFaceInfo.LineHeight = fontFaceInfo.lineHeight;
-                tmpFaceInfo.Baseline = fontFaceInfo.baseline;
-                tmpFaceInfo.Ascender = fontFaceInfo.ascentLine;
-                tmpFaceInfo.Descender = fontFaceInfo.descentLine;
-                tmpFaceInfo.CapHeight = fontFaceInfo.capLine;
-                tmpFaceInfo.CenterLine = fontFaceInfo.meanLine;
-                tmpFaceInfo.SuperscriptOffset = fontFaceInfo.superscriptOffset;
-                tmpFaceInfo.SubscriptOffset = fontFaceInfo.subscriptOffset;
-                tmpFaceInfo.SubSize = fontFaceInfo.superscriptSize;
-                tmpFaceInfo.Underline = fontFaceInfo.underlineOffset;
-                tmpFaceInfo.UnderlineThickness = fontFaceInfo.underlineThickness;
-                tmpFaceInfo.TabWidth = fontFaceInfo.tabWidth;
+                tmpFaceInfo.LineHeight = faceInfo.lineHeight;
+                tmpFaceInfo.Baseline = faceInfo.baseline;
+                tmpFaceInfo.Ascender = faceInfo.ascentLine;
+                tmpFaceInfo.Descender = faceInfo.descentLine;
+                tmpFaceInfo.CapHeight = faceInfo.capLine;
+                tmpFaceInfo.CenterLine = faceInfo.meanLine;
+                tmpFaceInfo.SuperscriptOffset = faceInfo.superscriptOffset;
+                tmpFaceInfo.SubscriptOffset = faceInfo.subscriptOffset;
+                tmpFaceInfo.SubSize = faceInfo.superscriptSize;
+                tmpFaceInfo.Underline = faceInfo.underlineOffset;
+                tmpFaceInfo.UnderlineThickness = faceInfo.underlineThickness;
+                tmpFaceInfo.TabWidth = faceInfo.tabWidth;
                 tmpFaceInfo.Padding = 5f;
                 tmpFaceInfo.AtlasWidth = atlasSize;
                 tmpFaceInfo.AtlasHeight = atlasSize;
 
                 fontAsset.AddFaceInfo(tmpFaceInfo);
 
-                // Шаг 7: Создаём текстуру атласа
-                Texture2D atlasTexture = new Texture2D(atlasSize, atlasSize, TextureFormat.Alpha8, false);
-                atlasTexture.name = "FontChanger_Runtime_Atlas";
-                atlasTexture.hideFlags = HideFlags.HideAndDontSave;
-                atlasTexture.filterMode = FilterMode.Bilinear;
-                atlasTexture.wrapMode = TextureWrapMode.Clamp;
+                Texture2D atlasTexture = null;
+                List<Glyph> glyphsAdded = null;
+                SDFAtlasGenerator.AtlasResult sdfResult = default;
+                bool usingBitmapShader = false;
 
-                // Шаг 8: Упаковываем и рендерим глифы в атлас через internal TryAddGlyphsToTexture
-                // Этот метод одновременно упаковывает глифы в атлас и рендерит их
-                List<Glyph> glyphsAdded;
-                bool packSuccess = TryAddGlyphsToTexture(glyphIndexes, atlasTexture, out glyphsAdded);
+                var packResult = TryPackGlyphs(glyphList, ref atlasTexture, out glyphsAdded, fontPath, config, characters, atlasSize, out sdfResult);
 
-                if (!packSuccess || glyphsAdded == null || glyphsAdded.Count == 0)
+                switch (packResult)
                 {
-                    LogWarning("TryAddGlyphsToTexture failed or returned no glyphs, atlas may be empty");
-                    glyphsAdded = glyphList;
+                    case GlyphPackResult.SDFAA:
+                        LogInfo($"Packed {glyphsAdded.Count} glyphs with SDFAA render mode");
+                        break;
+                    case GlyphPackResult.SmoothHinted:
+                        LogInfo($"Packed {glyphsAdded.Count} glyphs with SMOOTH_HINTED render mode");
+                        usingBitmapShader = true;
+                        break;
+                    case GlyphPackResult.SDFFallback:
+                        LogInfo($"SDFAtlasGenerator fallback used: {sdfResult.glyphs.Length} glyphs");
+                        usingBitmapShader = false;
+                        break;
+                    case GlyphPackResult.EmptyFallback:
+                        LogWarning("Using empty atlas fallback (glyphs may show as squares)");
+                        glyphsAdded = glyphList;
+                        break;
+                }
+
+                // DIAGNOSTIC: Check atlas texture before assigning
+                if (atlasTexture != null)
+                {
+                    Color firstPix = atlasTexture.GetPixel(0, 0);
+                    Color midPix = atlasTexture.GetPixel(atlasTexture.width / 2, atlasTexture.height / 2);
+                    LogInfo($"DIAG: Atlas texture — {atlasTexture.width}x{atlasTexture.height}, fmt={atlasTexture.format}, " +
+                        $"firstPixel(r={firstPix.r:F3},g={firstPix.g:F3},b={firstPix.b:F3},a={firstPix.a:F3}), " +
+                        $"midPixel(r={midPix.r:F3},g={midPix.g:F3},b={midPix.b:F3},a={midPix.a:F3})");
                 }
                 else
                 {
-                    LogInfo($"Packed and rendered {glyphsAdded.Count} glyphs to atlas ({atlasTexture.width}x{atlasTexture.height})");
+                    LogError("DIAG: atlasTexture is NULL after packing!");
                 }
 
                 fontAsset.atlas = atlasTexture;
+                SetAtlasTextures(fontAsset, atlasTexture);
 
-                // Шаг 9: Создаём TMP_Glyph[] из упакованных глифов (с реальными координатами атласа)
-                var tmpGlyphList = new List<TMP_Glyph>();
-                foreach (Glyph glyph in glyphsAdded)
+                int totalGlyphCount;
+                if (packResult == GlyphPackResult.SDFFallback)
                 {
-                    TMP_Glyph tmpGlyph = new TMP_Glyph();
-                    tmpGlyph.id = (int)glyph.index;
-                    tmpGlyph.x = glyph.glyphRect.x;
-                    tmpGlyph.y = glyph.glyphRect.y;
-                    tmpGlyph.width = glyph.glyphRect.width;
-                    tmpGlyph.height = glyph.glyphRect.height;
-                    tmpGlyph.xOffset = glyph.metrics.horizontalBearingX;
-                    tmpGlyph.yOffset = glyph.metrics.horizontalBearingY;
-                    tmpGlyph.xAdvance = glyph.metrics.horizontalAdvance;
-                    tmpGlyph.scale = 1f;
-                    tmpGlyphList.Add(tmpGlyph);
+                    fontAsset.AddGlyphInfo(sdfResult.glyphs);
+                    totalGlyphCount = sdfResult.glyphs.Length;
+                }
+                else
+                {
+                    var tmpGlyphList = new List<TMP_Glyph>(glyphsAdded.Count);
+                    foreach (Glyph glyph in glyphsAdded)
+                    {
+                        if (glyph == null) continue;
+
+                        uint matchedUnicode = 0;
+                        foreach (var kvp in unicodeToGlyphIndex)
+                        {
+                            if (kvp.Value == glyph.index)
+                            {
+                                matchedUnicode = kvp.Key;
+                                break;
+                            }
+                        }
+
+                        TMP_Glyph tmpGlyph = new TMP_Glyph();
+                        tmpGlyph.id = matchedUnicode != 0 ? (int)matchedUnicode : (int)glyph.index;
+                        tmpGlyph.x = glyph.glyphRect.x;
+                        tmpGlyph.y = atlasSize - glyph.glyphRect.y - glyph.glyphRect.height;
+                        tmpGlyph.width = glyph.glyphRect.width;
+                        tmpGlyph.height = glyph.glyphRect.height;
+                        tmpGlyph.xOffset = glyph.metrics.horizontalBearingX;
+                        tmpGlyph.yOffset = glyph.metrics.horizontalBearingY;
+                        tmpGlyph.xAdvance = glyph.metrics.horizontalAdvance;
+                        tmpGlyph.scale = 1f;
+                        tmpGlyphList.Add(tmpGlyph);
+                    }
+                    fontAsset.AddGlyphInfo(tmpGlyphList.ToArray());
+                    totalGlyphCount = tmpGlyphList.Count;
                 }
 
-                fontAsset.AddGlyphInfo(tmpGlyphList.ToArray());
-
-                // Шаг 10: Создаём материал с SDF-шейдером
-                Shader sdfShader = Shader.Find("TextMeshPro/Distance Field");
-                if (sdfShader == null)
+                Shader textShader;
+                if (usingBitmapShader)
                 {
-                    sdfShader = Shader.Find("TextMeshPro/Mobile/Distance Field");
+                    textShader = Shader.Find("TextMeshPro/Bitmap");
+                    if (textShader == null)
+                        textShader = Shader.Find("TextMeshPro/Mobile/Bitmap");
                 }
-                Material fontMaterial = new Material(sdfShader);
-                fontMaterial.name = "FontChanger_Runtime_SDF_Material";
+                else
+                {
+                    textShader = Shader.Find("TextMeshPro/Distance Field");
+                    if (textShader == null)
+                        textShader = Shader.Find("TextMeshPro/Mobile/Distance Field");
+                }
+                Material fontMaterial = new Material(textShader);
+                fontMaterial.name = "FontChanger_Runtime_Material";
                 fontMaterial.hideFlags = HideFlags.HideAndDontSave;
                 fontMaterial.mainTexture = atlasTexture;
-                fontMaterial.SetFloat("_FaceDilate", 0f);
-                fontMaterial.SetFloat("_OutlineWidth", 0f);
-                fontMaterial.SetFloat("_OutlineSoftness", 0f);
-                fontMaterial.SetFloat("_GradientScale", atlasSize / (atlasSize / 4f));
-                fontMaterial.SetFloat("_WeightNormal", 0f);
-                fontMaterial.SetFloat("_WeightBold", 0.75f);
-                fontMaterial.SetFloat("_ScaleRatioA", 1f);
+                if (!usingBitmapShader)
+                {
+                    fontMaterial.SetFloat("_FaceDilate", 0f);
+                    fontMaterial.SetFloat("_OutlineWidth", 0f);
+                    fontMaterial.SetFloat("_OutlineSoftness", 0f);
+                    fontMaterial.SetFloat("_GradientScale", atlasSize / (atlasSize / 4f));
+                    fontMaterial.SetFloat("_WeightNormal", 0f);
+                    fontMaterial.SetFloat("_WeightBold", 0.75f);
+                    fontMaterial.SetFloat("_ScaleRatioA", 1f);
+                }
                 fontMaterial.SetColor("_FaceColor", Color.white);
-
                 fontAsset.material = fontMaterial;
 
-                // Шаг 11: Вместо ReadFontDefinition() вручную заполняем characterDictionary
                 BuildCharacterDictionary(fontAsset);
 
-                LogInfo($"Built SDF TMP_FontAsset from '{Path.GetFileName(fontPath)}': {tmpGlyphList.Count} glyphs in {atlasSize}x{atlasSize}");
+                LogInfo($"Built SDF TMP_FontAsset from '{Path.GetFileName(fontPath)}': {totalGlyphCount} glyphs in {atlasSize}x{atlasSize}");
                 return fontAsset;
             }
             catch (Exception ex)
@@ -278,80 +387,312 @@ namespace FontChanger.Core
             }
         }
 
-        /// <summary>
-        /// Вызов internal FontEngine.TryAddGlyphsToTexture через рефлексию.
-        /// Этот метод одновременно упаковывает глифы в атлас и рендерит их.
-        /// </summary>
-        private bool TryAddGlyphsToTexture(List<uint> glyphIndexes, Texture2D atlas, out List<Glyph> glyphsAdded)
+        private void DetectFontFormat(string fontPath)
         {
-            glyphsAdded = new List<Glyph>();
-
             try
             {
-                // Ищем метод TryAddGlyphsToTexture с сигнатурой:
-                // internal static bool TryAddGlyphsToTexture(List<uint>, int, GlyphPackingMode,
-                //     List<GlyphRect>, List<GlyphRect>, GlyphRenderMode, Texture2D, out Glyph[])
-                var tryAddMethod = typeof(FontEngine).GetMethod("TryAddGlyphsToTexture",
-                    BindingFlags.Static | BindingFlags.NonPublic,
-                    null,
-                    new Type[]
-                    {
-                        typeof(List<uint>),
-                        typeof(int),
-                        typeof(GlyphPackingMode),
-                        typeof(List<GlyphRect>),
-                        typeof(List<GlyphRect>),
-                        typeof(GlyphRenderMode),
-                        typeof(Texture2D),
-                        typeof(Glyph[]).MakeByRefType()
-                    },
-                    null);
-
-                if (tryAddMethod == null)
+                byte[] header = new byte[4];
+                using (var fs = File.OpenRead(fontPath))
                 {
-                    LogWarning("FontEngine.TryAddGlyphsToTexture(List<uint>...) not found via reflection");
-                    return false;
+                    int read = fs.Read(header, 0, 4);
+                    if (read < 4) { LogWarning("Font file too small to detect format"); return; }
                 }
 
-                // Подготавливаем параметры
-                int padding = 4;
-                GlyphPackingMode packingMode = GlyphPackingMode.BestShortSideFit;
-                var freeGlyphRects = new List<GlyphRect>();
-                var usedGlyphRects = new List<GlyphRect>();
-                GlyphRenderMode renderMode = GlyphRenderMode.SDFAA;
-                Glyph[] glyphsOut = null;
-
-                object[] parameters = new object[]
+                if (header[0] == 0x4F && header[1] == 0x54 && header[2] == 0x54 && header[3] == 0x4F)
                 {
-                    glyphIndexes,
-                    padding,
-                    packingMode,
-                    freeGlyphRects,
-                    usedGlyphRects,
-                    renderMode,
-                    atlas,
-                    glyphsOut  // out parameter
-                };
-
-                bool result = (bool)tryAddMethod.Invoke(null, parameters);
-
-                // Получаем out-параметр
-                glyphsOut = (Glyph[])parameters[7];
-
-                if (result && glyphsOut != null && glyphsOut.Length > 0)
-                {
-                    glyphsAdded = new List<Glyph>(glyphsOut);
-                    atlas.Apply();
-                    return true;
+                    LogWarning("FONT FORMAT: OTTO (CFF/PostScript outlines) — Unity FontEngine CANNOT render CFF outlines to atlas. Font will likely fail. Convert to TrueType outlines using 'fonttools cu2qu' or 'fontforge'.");
                 }
-
-                LogWarning($"TryAddGlyphsToTexture returned {result}, glyphsOut={glyphsOut?.Length ?? 0}");
-                return false;
+                else if (header[0] == 0x00 && header[1] == 0x01 && header[2] == 0x00 && header[3] == 0x00)
+                {
+                    LogInfo("Font format: TrueType (expected — FontEngine can render this)");
+                }
+                else if (header[0] == 0x74 && header[1] == 0x74 && header[2] == 0x63 && header[3] == 0x66)
+                {
+                    LogWarning("FONT FORMAT: TTC (TrueType Collection) — may need face index extraction");
+                }
+                else
+                {
+                    LogInfo($"Font header: 0x{header[0]:X2} {header[1]:X2} {header[2]:X2} {header[3]:X2} (unknown format)");
+                }
             }
             catch (Exception ex)
             {
-                LogWarning($"TryAddGlyphsToTexture via reflection failed: {ex.Message}");
+                LogWarning($"Could not detect font format: {ex.Message}");
+            }
+        }
+
+        /// <summary>
+        /// Рендерит глифы в текстуру атласа через рефлексию.
+        /// Использует FontEngine.ResetAtlasTexture (internal) + TryAddGlyphToTexture (singular, internal).
+        ///
+        /// ВАЖНО: freeRects/usedRects должны быть ОБЩИМИ для всех глифов (не сбрасываются между вызовами),
+        /// иначе упаковщик не знает о занятом пространстве.
+        /// </summary>
+        private bool TryAddGlyphsToTexturePublic(List<Glyph> glyphsToAdd, Texture2D atlas, out List<Glyph> glyphsAdded, GlyphRenderMode renderMode, int atlasSize)
+        {
+            glyphsAdded = null;
+            int padding = renderMode == GlyphRenderMode.SDFAA || renderMode == GlyphRenderMode.SDFAA_HINTED ? 4 : 1;
+
+            try
+            {
+                // Step 1: Pack glyphs into atlas using TryPackGlyphsInAtlas
+                var packMethod = typeof(FontEngine).GetMethod("TryPackGlyphsInAtlas",
+                    BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public,
+                    null,
+                    new Type[]
+                    {
+                        typeof(List<Glyph>),
+                        typeof(List<Glyph>),
+                        typeof(int),
+                        typeof(GlyphPackingMode),
+                        typeof(GlyphRenderMode),
+                        typeof(int),
+                        typeof(int),
+                        typeof(List<GlyphRect>),
+                        typeof(List<GlyphRect>)
+                    },
+                    null);
+
+                if (packMethod == null)
+                {
+                    LogError("TryPackGlyphsInAtlas method not found");
+                    return false;
+                }
+
+                var freeRects = new List<GlyphRect> { new GlyphRect(0, 0, atlasSize, atlasSize) };
+                var usedRects = new List<GlyphRect>();
+                var packedGlyphs = new List<Glyph>();
+
+                object[] packParams = new object[]
+                {
+                    glyphsToAdd,
+                    packedGlyphs,
+                    padding,
+                    GlyphPackingMode.BestShortSideFit,
+                    renderMode,
+                    atlasSize,
+                    atlasSize,
+                    freeRects,
+                    usedRects
+                };
+
+                bool packOk = (bool)packMethod.Invoke(null, packParams);
+                glyphsAdded = packedGlyphs;
+
+                if (!packOk || packedGlyphs == null || packedGlyphs.Count == 0)
+                {
+                    LogWarning($"TryPackGlyphsInAtlas failed: {packedGlyphs?.Count ?? 0}/{glyphsToAdd.Count} glyphs");
+                    return false;
+                }
+
+                LogInfo($"TryPackGlyphsInAtlas: packed {packedGlyphs.Count}/{glyphsToAdd.Count} glyphs");
+
+                // Step 2: Render packed glyphs to texture using RenderGlyphsToTexture
+                var renderMethod = typeof(FontEngine).GetMethod("RenderGlyphsToTexture",
+                    BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public,
+                    null,
+                    new Type[]
+                    {
+                        typeof(List<Glyph>),
+                        typeof(int),
+                        typeof(GlyphRenderMode),
+                        typeof(Texture2D)
+                    },
+                    null);
+
+                if (renderMethod == null)
+                {
+                    LogError("RenderGlyphsToTexture(List<Glyph>,...) not found");
+                    return false;
+                }
+
+                object[] renderParams = new object[]
+                {
+                    packedGlyphs,
+                    padding,
+                    renderMode,
+                    atlas
+                };
+
+                object renderResult = renderMethod.Invoke(null, renderParams);
+                FontEngineError renderError = (FontEngineError)renderResult;
+
+                atlas.Apply();
+
+                if (renderError != FontEngineError.Success)
+                {
+                    LogWarning($"RenderGlyphsToTexture failed: {renderError}");
+                    return false;
+                }
+
+                // Log diagnostics for first few glyphs
+                int diagCount = 0;
+                foreach (var g in packedGlyphs)
+                {
+                    if (diagCount < 3 || diagCount == packedGlyphs.Count - 1)
+                        LogInfo($"DIAG: glyph idx={g.index}, rect=({g.glyphRect.x},{g.glyphRect.y},{g.glyphRect.width},{g.glyphRect.height}), " +
+                            $"metrics=({g.metrics.horizontalBearingX},{g.metrics.horizontalBearingY},{g.metrics.horizontalAdvance})");
+                    diagCount++;
+                }
+                LogInfo($"DIAG: Atlas after render — fmt={atlas.format}, w={atlas.width}, h={atlas.height}");
+
+                return true;
+            }
+            catch (Exception ex)
+            {
+                LogError($"TryPackGlyphsInAtlas/RenderGlyphsToTexture exception: {ex.Message}");
                 return false;
+            }
+        }
+
+        private enum GlyphPackResult { SDFAA, SmoothHinted, SDFFallback, EmptyFallback }
+
+        private GlyphPackResult TryPackGlyphs(List<Glyph> glyphList, ref Texture2D atlas, out List<Glyph> glyphsAdded, string fontPath, FontChangerConfig config, string characters, int atlasSize, out SDFAtlasGenerator.AtlasResult sdfResult)
+        {
+            glyphsAdded = null;
+            sdfResult = default;
+
+            LogInfo("Trying SDFAtlasGenerator...");
+            sdfResult = GenerateSDFFallback(fontPath, config, characters, atlasSize);
+            if (sdfResult.atlasTexture != null && sdfResult.glyphs != null && sdfResult.glyphs.Length > 0)
+            {
+                atlas = sdfResult.atlasTexture;
+                glyphsAdded = null;
+                LogInfo($"SDFAtlasGenerator succeeded: {sdfResult.glyphs.Length} glyphs");
+                // DIAGNOSTIC: Check atlas texture format and first pixel
+                if (atlas != null)
+                {
+                    Color firstPixel = atlas.GetPixel(0, 0);
+                    LogInfo($"DIAG: SDFAtlasGenerator atlas — {atlas.width}x{atlas.height}, fmt={atlas.format}, filter={atlas.filterMode}, firstPixel(r={firstPixel.r:F3},g={firstPixel.g:F3},b={firstPixel.b:F3},a={firstPixel.a:F3})");
+                }
+                return GlyphPackResult.SDFFallback;
+            }
+            LogWarning("SDFAtlasGenerator failed, trying FontEngine TryAddGlyphsToTexture...");
+
+            GlyphRenderMode[] modesToTry = new GlyphRenderMode[]
+            {
+                GlyphRenderMode.SDFAA,
+                GlyphRenderMode.SDF16,
+                GlyphRenderMode.SDF,
+                GlyphRenderMode.SMOOTH,
+                GlyphRenderMode.SMOOTH_HINTED
+            };
+
+            // Пробуем SMOOTH_HINTED первым — он использует Bitmap-шейдер, который точно работает
+            // SDFAA/SDF16/SDF рендерят в специальный формат, который может быть невидим в ARGB32
+            GlyphRenderMode[] modesPreferred = new GlyphRenderMode[]
+            {
+                GlyphRenderMode.SMOOTH_HINTED,
+                GlyphRenderMode.SMOOTH,
+                GlyphRenderMode.SDFAA,
+                GlyphRenderMode.SDF16,
+                GlyphRenderMode.SDF
+            };
+
+            foreach (var renderMode in modesPreferred)
+            {
+                LogInfo($"TryAddGlyphsToTexture: trying {renderMode}...");
+                bool isSmoothMode = renderMode == GlyphRenderMode.SMOOTH || renderMode == GlyphRenderMode.SMOOTH_HINTED;
+                TextureFormat texFmt = isSmoothMode ? TextureFormat.Alpha8 : TextureFormat.RGBA32;
+                atlas = new Texture2D(atlasSize, atlasSize, texFmt, false);
+                atlas.name = $"FontChanger_Atlas_{renderMode}";
+                atlas.hideFlags = HideFlags.HideAndDontSave;
+                atlas.filterMode = FilterMode.Bilinear;
+                atlas.wrapMode = TextureWrapMode.Clamp;
+
+                if (TryAddGlyphsToTexturePublic(glyphList, atlas, out glyphsAdded, renderMode, atlasSize) && glyphsAdded != null && glyphsAdded.Count > 1)
+                {
+                    LogInfo($"TryAddGlyphsToTexture SUCCEEDED with {renderMode}: {glyphsAdded.Count} glyphs");
+                    return renderMode == GlyphRenderMode.SMOOTH || renderMode == GlyphRenderMode.SMOOTH_HINTED
+                        ? GlyphPackResult.SmoothHinted
+                        : GlyphPackResult.SDFAA;
+                }
+
+                LogWarning($"TryAddGlyphsToTexture {renderMode}: only {glyphsAdded?.Count ?? 0} glyphs");
+                UnityEngine.Object.Destroy(atlas);
+            }
+
+            LogWarning("All FontEngine methods failed, using empty atlas");
+            atlas = new Texture2D(atlasSize, atlasSize, TextureFormat.ARGB32, false);
+            atlas.name = "FontChanger_Runtime_Atlas_Empty";
+            atlas.hideFlags = HideFlags.HideAndDontSave;
+            return GlyphPackResult.EmptyFallback;
+        }
+
+        private SDFAtlasGenerator.AtlasResult GenerateSDFFallback(string fontPath, FontChangerConfig config, string characterSet, int atlasSize)
+        {
+            try
+            {
+                string normalizedPath = System.IO.Path.GetFullPath(fontPath);
+                LogInfo($"Loading Unity Font from: {normalizedPath}");
+                Font unityFont = null;
+
+                try
+                {
+                    unityFont = new Font(normalizedPath);
+                }
+                catch (Exception ex)
+                {
+                    LogWarning($"new Font(path) exception: {ex.Message}");
+                }
+
+                if (unityFont != null)
+                {
+                    bool hasNames = unityFont.fontNames != null && unityFont.fontNames.Length > 0;
+                    int texWidth = unityFont.material != null && unityFont.material.mainTexture != null ? unityFont.material.mainTexture.width : 0;
+                    LogInfo($"Unity Font loaded: name='{(hasNames ? unityFont.fontNames[0] : "?")}', textureSize={texWidth}, material={unityFont.material != null}");
+
+                    // DIAGNOSTIC: Check if font has CFF outlines (Unity Font class can't render them)
+                    if (unityFont.material != null && unityFont.material.mainTexture != null)
+                    {
+                        Texture2D fontTex = unityFont.material.mainTexture as Texture2D;
+                        LogInfo($"DIAG: Unity Font texture — readable={fontTex?.isReadable}, fmt={fontTex?.format}, size={fontTex?.width}x{fontTex?.height}");
+                    }
+                    else
+                    {
+                        LogWarning("DIAG: Unity Font has NO material or NO texture — font likely has CFF/PostScript outlines that Unity Font class cannot rasterize");
+                    }
+
+                    if (texWidth > 0 || unityFont.material != null)
+                    {
+                        var generator = new SDFAtlasGenerator(unityFont, config.fontSize, atlasSize, config.sdfSpread, characterSet, _logger);
+                        var result = generator.Generate();
+                        if (result.atlasTexture != null && result.glyphs != null && result.glyphs.Length > 0)
+                            return result;
+                        LogWarning("SDFAtlasGenerator returned empty result");
+                    }
+                    else
+                    {
+                        LogWarning("Font has no texture/material — SDF cannot work");
+                    }
+                }
+                else
+                {
+                    LogWarning("Failed to create Unity Font object");
+                }
+
+                return default;
+            }
+            catch (Exception ex)
+            {
+                LogWarning($"SDFAtlasGenerator exception: {ex.Message}");
+                return default;
+            }
+        }
+
+        private static void SetAtlasTextures(TMP_FontAsset fontAsset, Texture2D atlas)
+        {
+            var atlasTextField = typeof(TMP_FontAsset).GetField("m_AtlasTextures",
+                BindingFlags.Instance | BindingFlags.NonPublic);
+            if (atlasTextField != null)
+            {
+                atlasTextField.SetValue(fontAsset, new Texture2D[] { atlas });
+            }
+            var atlasTexturesProp = typeof(TMP_FontAsset).GetProperty("atlasTextures",
+                BindingFlags.Instance | BindingFlags.Public);
+            if (atlasTexturesProp != null && atlasTexturesProp.CanWrite)
+            {
+                atlasTexturesProp.SetValue(fontAsset, new Texture2D[] { atlas });
             }
         }
 
@@ -497,6 +838,14 @@ namespace FontChanger.Core
                 faceInfo.Scale = 1f;
             }
 
+            // Устанавливаем пустой m_kerningInfo (чтобы ReadFontDefinition не падал с NRE на m_kerningInfo.kerningPairs)
+            var kernInfoField = typeof(TMP_FontAsset).GetField("m_kerningInfo",
+                BindingFlags.Instance | BindingFlags.NonPublic);
+            if (kernInfoField != null && kernInfoField.GetValue(fontAsset) == null)
+            {
+                kernInfoField.SetValue(fontAsset, new KerningTable());
+            }
+
             // Устанавливаем пустой kerningDictionary (чтобы HasCharacter не падал)
             var kernDictField = typeof(TMP_FontAsset).GetField("m_kerningDictionary",
                 BindingFlags.Instance | BindingFlags.NonPublic);
@@ -533,5 +882,40 @@ namespace FontChanger.Core
         private void LogInfo(string msg) => _logger?.LogInfo($"[FontManager] {msg}");
         private void LogError(string msg) => _logger?.LogError($"[FontManager] {msg}");
         private void LogWarning(string msg) => _logger?.LogWarning($"[FontManager] {msg}");
+
+        private static void CallInternalFontEngine(string methodName, object[] args)
+        {
+            try
+            {
+                var paramTypes = Array.ConvertAll(args, a =>
+                {
+                    if (a == null) return typeof(object);
+                    var t = a.GetType();
+                    if (t == typeof(bool)) return typeof(bool);
+                    if (t == typeof(int)) return typeof(int);
+                    if (t == typeof(Texture2D)) return typeof(Texture2D);
+                    return t;
+                });
+
+                var method = typeof(FontEngine).GetMethod(methodName,
+                    BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public,
+                    null,
+                    paramTypes,
+                    null);
+
+                if (method == null)
+                {
+                    _logger?.LogWarning($"[FontManager] FontEngine.{methodName} not found (parameter types: {string.Join(", ", Array.ConvertAll(paramTypes, t => t.Name))})");
+                    return;
+                }
+
+                method.Invoke(null, args);
+                _logger?.LogInfo($"[FontManager] FontEngine.{methodName} called OK");
+            }
+            catch (Exception ex)
+            {
+                _logger?.LogWarning($"[FontManager] FontEngine.{methodName} failed: {ex.InnerException?.Message ?? ex.Message}");
+            }
+        }
     }
 }

@@ -40,16 +40,34 @@ namespace FontChanger.Core
             {
                 LogInfo($"font='{_font.name}', fontSize={_fontSize}, atlas={_atlasResolution}, chars={_characterSet.Length}");
 
+                // DIAGNOSTIC: Check font material/texture state before requesting characters
+                Material fontMat = _font.material;
+                Texture fontTex = fontMat?.mainTexture;
+                LogInfo($"DIAG: Before RequestCharactersInTexture — material={fontMat != null}, texture={fontTex != null}, texSize={(fontTex != null ? $"{fontTex.width}x{fontTex.height}" : "N/A")}, texReadable={(fontTex is Texture2D t2d ? t2d.isReadable.ToString() : "N/A")}");
+
                 _font.RequestCharactersInTexture(_characterSet, _fontSize, FontStyle.Normal);
 
+                // DIAGNOSTIC: Check font texture state after requesting characters
+                Material fontMatAfter = _font.material;
+                Texture fontTexAfter = fontMatAfter?.mainTexture;
+                LogInfo($"DIAG: After RequestCharactersInTexture — material={fontMatAfter != null}, texture={fontTexAfter != null}, texSize={(fontTexAfter != null ? $"{fontTexAfter.width}x{fontTexAfter.height}" : "N/A")}");
+
                 var glyphDataList = new List<GlyphData>();
+                int failGetCharInfo = 0;
+                int failZeroSize = 0;
                 foreach (char c in _characterSet)
                 {
                     CharacterInfo charInfo;
                     if (!_font.GetCharacterInfo(c, out charInfo, _fontSize, FontStyle.Normal))
+                    {
+                        failGetCharInfo++;
                         continue;
+                    }
                     if (charInfo.glyphWidth <= 0 || charInfo.glyphHeight <= 0)
+                    {
+                        failZeroSize++;
                         continue;
+                    }
 
                     glyphDataList.Add(new GlyphData
                     {
@@ -60,11 +78,16 @@ namespace FontChanger.Core
                     });
                 }
 
-                LogInfo($"Collected {glyphDataList.Count} glyphs");
+                LogInfo($"DIAG: GetCharacterInfo — OK={glyphDataList.Count}, failed={failGetCharInfo}, zeroSize={failZeroSize}");
+                LogInfo($"Collected {glyphDataList.Count} glyphs from font texture");
 
                 if (glyphDataList.Count == 0)
                 {
-                    LogError("No glyphs collected! Font might not support these characters at this size.");
+                    Texture2D checkTex = _font.material?.mainTexture as Texture2D;
+                    if (checkTex != null)
+                        LogWarning($"Font texture is {checkTex.width}x{checkTex.height} — font may have CFF/PostScript outlines that Unity cannot render. Convert to TrueType outlines.");
+                    else
+                        LogWarning("Font material or texture is null");
                     return default;
                 }
 
@@ -302,6 +325,7 @@ namespace FontChanger.Core
             }
 
             var sdfPixels = new Color[w * h];
+            float minSdf = 1f, maxSdf = 0f;
             for (int i = 0; i < w * h; i++)
             {
                 float d = dist[i];
@@ -310,8 +334,12 @@ namespace FontChanger.Core
                     sdf = Mathf.Clamp01(0.5f + 0.5f * (d / spread));
                 else
                     sdf = Mathf.Clamp01(0.5f - 0.5f * (d / spread));
-                sdfPixels[i] = new Color(1f, 1f, 1f, sdf);
+                // DIAGNOSTIC: Store SDF in RED channel (R) for TMP Distance Field shader, not alpha!
+                sdfPixels[i] = new Color(sdf, sdf, sdf, 1f);
+                if (sdf < minSdf) minSdf = sdf;
+                if (sdf > maxSdf) maxSdf = sdf;
             }
+            LogInfo($"DIAG: ComputeSDF — w={w}, h={h}, spread={spread}, minSdf={minSdf:F3}, maxSdf={maxSdf:F3}, pixelsIn={(int)(maxSdf * w * h)}");
 
             var sdfTex = new Texture2D(w, h, TextureFormat.RGBA32, false);
             sdfTex.filterMode = FilterMode.Bilinear;
