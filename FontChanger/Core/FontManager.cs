@@ -154,8 +154,8 @@ namespace FontChanger.Core
         {
             try
             {
-                int fontSize = Math.Max(8, config.fontSize);
-                int atlasSize = Math.Max(256, config.atlasResolution);
+                int fontSize = Math.Max(8, config.fontSize * 2); // 2x for better SDF detail
+                int atlasSize = Math.Max(256, config.atlasResolution * 2);
 
                 DetectFontFormat(fontPath);
 
@@ -192,7 +192,7 @@ namespace FontChanger.Core
 
                 LogInfo($"FontEngine face loaded. GetFaceInfo...");
                 UnityEngine.TextCore.FaceInfo faceInfo = FontEngine.GetFaceInfo();
-                LogInfo($"FaceInfo: name='{faceInfo.familyName}', style='{faceInfo.styleName}', pointSize={faceInfo.pointSize}, ascender={faceInfo.ascentLine}, descender={faceInfo.descentLine}, lineHeight={faceInfo.lineHeight}");
+                LogInfo($"FaceInfo: name='{faceInfo.familyName}', style='{faceInfo.styleName}', pointSize={faceInfo.pointSize}, scale={faceInfo.scale:F6}, ascender={faceInfo.ascentLine}, descender={faceInfo.descentLine}, lineHeight={faceInfo.lineHeight}");
 
                 string characters = config.characterSet;
                 if (string.IsNullOrEmpty(characters))
@@ -294,9 +294,11 @@ namespace FontChanger.Core
                 {
                     Color firstPix = atlasTexture.GetPixel(0, 0);
                     Color midPix = atlasTexture.GetPixel(atlasTexture.width / 2, atlasTexture.height / 2);
+                    Color glyphPix = atlasTexture.GetPixel(16, 16);
                     LogInfo($"DIAG: Atlas texture — {atlasTexture.width}x{atlasTexture.height}, fmt={atlasTexture.format}, " +
-                        $"firstPixel(r={firstPix.r:F3},g={firstPix.g:F3},b={firstPix.b:F3},a={firstPix.a:F3}), " +
-                        $"midPixel(r={midPix.r:F3},g={midPix.g:F3},b={midPix.b:F3},a={midPix.a:F3})");
+                        $"pix(0,0)=({firstPix.r:F3},{firstPix.g:F3},{firstPix.b:F3},{firstPix.a:F3}), " +
+                        $"pix(16,16)=({glyphPix.r:F3},{glyphPix.g:F3},{glyphPix.b:F3},{glyphPix.a:F3}), " +
+                        $"mid=({midPix.r:F3},{midPix.g:F3},{midPix.b:F3},{midPix.a:F3})");
                 }
                 else
                 {
@@ -314,6 +316,7 @@ namespace FontChanger.Core
                 }
                 else
                 {
+                    float metricsScale = 1f / faceInfo.scale;
                     var tmpGlyphList = new List<TMP_Glyph>(glyphsAdded.Count);
                     foreach (Glyph glyph in glyphsAdded)
                     {
@@ -335,9 +338,9 @@ namespace FontChanger.Core
                         tmpGlyph.y = atlasSize - glyph.glyphRect.y - glyph.glyphRect.height;
                         tmpGlyph.width = glyph.glyphRect.width;
                         tmpGlyph.height = glyph.glyphRect.height;
-                        tmpGlyph.xOffset = glyph.metrics.horizontalBearingX;
-                        tmpGlyph.yOffset = glyph.metrics.horizontalBearingY;
-                        tmpGlyph.xAdvance = glyph.metrics.horizontalAdvance;
+                        tmpGlyph.xOffset = glyph.metrics.horizontalBearingX * metricsScale;
+                        tmpGlyph.yOffset = glyph.metrics.horizontalBearingY * metricsScale;
+                        tmpGlyph.xAdvance = glyph.metrics.horizontalAdvance * metricsScale;
                         tmpGlyph.scale = 1f;
                         tmpGlyphList.Add(tmpGlyph);
                     }
@@ -364,10 +367,15 @@ namespace FontChanger.Core
                 fontMaterial.mainTexture = atlasTexture;
                 if (!usingBitmapShader)
                 {
+                    // Use original config fontSize for _GradientScale (not the doubled SDF resolution)
+                    float gradientScale = (float)config.fontSize / Math.Max(0.001f, faceInfo.scale);
+                    LogInfo($"DIAG: _GradientScale = config.fontSize({config.fontSize}) / scale({faceInfo.scale:F6}) = {gradientScale:F1}");
                     fontMaterial.SetFloat("_FaceDilate", 0f);
                     fontMaterial.SetFloat("_OutlineWidth", 0f);
-                    fontMaterial.SetFloat("_OutlineSoftness", 0f);
-                    fontMaterial.SetFloat("_GradientScale", atlasSize / (atlasSize / 4f));
+                    fontMaterial.SetFloat("_OutlineSoftness", 0.15f); // slight anti-aliasing
+                    fontMaterial.SetFloat("_GradientScale", gradientScale);
+                    fontMaterial.SetFloat("_TextureWidth", atlasSize);
+                    fontMaterial.SetFloat("_TextureHeight", atlasSize);
                     fontMaterial.SetFloat("_WeightNormal", 0f);
                     fontMaterial.SetFloat("_WeightBold", 0.75f);
                     fontMaterial.SetFloat("_ScaleRatioA", 1f);
@@ -431,7 +439,9 @@ namespace FontChanger.Core
         private bool TryAddGlyphsToTexturePublic(List<Glyph> glyphsToAdd, Texture2D atlas, out List<Glyph> glyphsAdded, GlyphRenderMode renderMode, int atlasSize)
         {
             glyphsAdded = null;
-            int padding = renderMode == GlyphRenderMode.SDFAA || renderMode == GlyphRenderMode.SDFAA_HINTED ? 4 : 1;
+            bool isSmoothMode = renderMode == GlyphRenderMode.SMOOTH || renderMode == GlyphRenderMode.SMOOTH_HINTED;
+            bool isSingleChannelSDF = renderMode == GlyphRenderMode.SDF || renderMode == GlyphRenderMode.SDF8;
+            int padding = isSingleChannelSDF ? 8 : (isSmoothMode ? 4 : 8);
 
             try
             {
@@ -487,8 +497,8 @@ namespace FontChanger.Core
 
                 LogInfo($"TryPackGlyphsInAtlas: packed {packedGlyphs.Count}/{glyphsToAdd.Count} glyphs");
 
-                // Step 2: Render packed glyphs to texture using RenderGlyphsToTexture
-                var renderMethod = typeof(FontEngine).GetMethod("RenderGlyphsToTexture",
+                // Step 2: Render packed glyphs to byte buffer using RenderGlyphsToTexture(byte[], int, int)
+                var renderBufferMethod = typeof(FontEngine).GetMethod("RenderGlyphsToTexture",
                     BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public,
                     null,
                     new Type[]
@@ -496,34 +506,57 @@ namespace FontChanger.Core
                         typeof(List<Glyph>),
                         typeof(int),
                         typeof(GlyphRenderMode),
-                        typeof(Texture2D)
+                        typeof(byte[]),
+                        typeof(int),
+                        typeof(int)
                     },
                     null);
 
-                if (renderMethod == null)
+                if (renderBufferMethod == null)
                 {
-                    LogError("RenderGlyphsToTexture(List<Glyph>,...) not found");
+                    LogError("RenderGlyphsToTexture(List<Glyph>,...,byte[],int,int) not found");
                     return false;
                 }
+
+                int bpp = (isSmoothMode || isSingleChannelSDF) ? 1 : 4;
+                byte[] texBuffer = new byte[atlasSize * atlasSize * bpp];
 
                 object[] renderParams = new object[]
                 {
                     packedGlyphs,
                     padding,
                     renderMode,
-                    atlas
+                    texBuffer,
+                    atlasSize,
+                    atlasSize
                 };
 
-                object renderResult = renderMethod.Invoke(null, renderParams);
+                object renderResult = renderBufferMethod.Invoke(null, renderParams);
                 FontEngineError renderError = (FontEngineError)renderResult;
-
-                atlas.Apply();
 
                 if (renderError != FontEngineError.Success)
                 {
                     LogWarning($"RenderGlyphsToTexture failed: {renderError}");
                     return false;
                 }
+
+                // Load byte buffer into the existing atlas texture via SetPixels32
+                Color32[] colors = new Color32[atlasSize * atlasSize];
+                for (int i = 0; i < atlasSize * atlasSize; i++)
+                {
+                    if (bpp >= 4)
+                    {
+                        int srcIdx = i * 4;
+                        colors[i] = new Color32(texBuffer[srcIdx], texBuffer[srcIdx + 1], texBuffer[srcIdx + 2], texBuffer[srcIdx + 3]);
+                    }
+                    else
+                    {
+                        byte v = texBuffer[i];
+                        colors[i] = new Color32(v, v, v, v);
+                    }
+                }
+                atlas.SetPixels32(colors);
+                atlas.Apply();
 
                 // Log diagnostics for first few glyphs
                 int diagCount = 0;
@@ -534,7 +567,42 @@ namespace FontChanger.Core
                             $"metrics=({g.metrics.horizontalBearingX},{g.metrics.horizontalBearingY},{g.metrics.horizontalAdvance})");
                     diagCount++;
                 }
-                LogInfo($"DIAG: Atlas after render — fmt={atlas.format}, w={atlas.width}, h={atlas.height}");
+
+                // DIAGNOSTIC: Dump raw SDF pixel values from buffer for first glyph in its rect
+                if (packedGlyphs.Count > 0)
+                {
+                    var firstRect = packedGlyphs[0].glyphRect;
+                    int rx = firstRect.x;
+                    int ry = firstRect.y;
+                    int rw = Math.Min(firstRect.width, 4);
+                    int rh = Math.Min(firstRect.height, 4);
+                    for (int yy = 0; yy < rh; yy++)
+                    {
+                        for (int xx = 0; xx < rw; xx++)
+                        {
+                            int px = rx + xx;
+                            int py = ry + yy;
+                            int idx;
+                            float r, g, b, a;
+                            if (bpp == 4)
+                            {
+                                idx = (py * atlasSize + px) * 4;
+                                r = texBuffer[idx] / 255f;
+                                g = texBuffer[idx + 1] / 255f;
+                                b = texBuffer[idx + 2] / 255f;
+                                a = texBuffer[idx + 3] / 255f;
+                            }
+                            else
+                            {
+                                idx = py * atlasSize + px;
+                                a = texBuffer[idx] / 255f;
+                                r = g = b = a;
+                            }
+                            LogInfo($"DIAG: buf[({px},{py})] = (r={r:F3},g={g:F3},b={b:F3},a={a:F3})");
+                        }
+                    }
+                }
+                LogInfo($"DIAG: Atlas after render — fmt={atlas.format}, w={atlas.width}, h={atlas.height}, bpp={bpp}");
 
                 return true;
             }
@@ -578,27 +646,27 @@ namespace FontChanger.Core
                 GlyphRenderMode.SMOOTH_HINTED
             };
 
-            // Пробуем SMOOTH_HINTED первым — он использует Bitmap-шейдер, который точно работает
-            // SDFAA/SDF16/SDF рендерят в специальный формат, который может быть невидим в ARGB32
+            // First try single-channel SDF (old TMP expects Alpha8). SDFAA = broken for old TMP shader.
             GlyphRenderMode[] modesPreferred = new GlyphRenderMode[]
             {
+                GlyphRenderMode.SDF,
+                GlyphRenderMode.SDF8,
                 GlyphRenderMode.SMOOTH_HINTED,
-                GlyphRenderMode.SMOOTH,
-                GlyphRenderMode.SDFAA,
-                GlyphRenderMode.SDF16,
-                GlyphRenderMode.SDF
+                GlyphRenderMode.SMOOTH
             };
 
             foreach (var renderMode in modesPreferred)
             {
                 LogInfo($"TryAddGlyphsToTexture: trying {renderMode}...");
                 bool isSmoothMode = renderMode == GlyphRenderMode.SMOOTH || renderMode == GlyphRenderMode.SMOOTH_HINTED;
-                TextureFormat texFmt = isSmoothMode ? TextureFormat.Alpha8 : TextureFormat.RGBA32;
+                bool isSingleChannelSDF = renderMode == GlyphRenderMode.SDF || renderMode == GlyphRenderMode.SDF8;
+                TextureFormat texFmt = (isSmoothMode || isSingleChannelSDF) ? TextureFormat.Alpha8 : TextureFormat.RGBA32;
                 atlas = new Texture2D(atlasSize, atlasSize, texFmt, false);
                 atlas.name = $"FontChanger_Atlas_{renderMode}";
                 atlas.hideFlags = HideFlags.HideAndDontSave;
                 atlas.filterMode = FilterMode.Bilinear;
                 atlas.wrapMode = TextureWrapMode.Clamp;
+                atlas.Apply(); // Init GPU texture before FontEngine renders into it
 
                 if (TryAddGlyphsToTexturePublic(glyphList, atlas, out glyphsAdded, renderMode, atlasSize) && glyphsAdded != null && glyphsAdded.Count > 1)
                 {

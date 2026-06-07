@@ -4,6 +4,7 @@ using BepInEx;
 using HarmonyLib;
 using TMPro;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using FontChanger.Config;
 using FontChanger.Core;
 
@@ -46,16 +47,20 @@ namespace FontChanger
             _harmony = new Harmony("com.fontchanger.mod");
             _harmony.PatchAll(typeof(FontChangerPlugin).Assembly);
             FontManager.Instance.ApplyFontToLoadedTexts();
-            StartCoroutine(ScanForTextsPeriodically());
+            SceneManager.sceneLoaded += OnSceneLoaded;
+            StartCoroutine(ScanForTextsContinuously());
             Logger.LogInfo("Font Changer loaded. Patches applied.");
         }
 
-        private IEnumerator ScanForTextsPeriodically()
+        private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+        {
+            FontManager.Instance.ApplyFontToLoadedTexts();
+        }
+
+        private IEnumerator ScanForTextsContinuously()
         {
             yield return new WaitForSeconds(1f);
-            int attempts = 0;
-            int maxAttempts = 20;
-            while (attempts < maxAttempts)
+            while (true)
             {
                 int count = 0;
                 var texts = Resources.FindObjectsOfTypeAll<TMP_Text>();
@@ -72,7 +77,6 @@ namespace FontChanger
                 {
                     Logger.LogInfo($"Late font application: {count} TMP_Text objects updated");
                 }
-                attempts++;
                 yield return new WaitForSeconds(1.5f);
             }
         }
